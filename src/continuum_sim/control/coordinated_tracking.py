@@ -362,6 +362,7 @@ class CoordinatedTrackingController:
         executor_tasks: list[WholeBodyTask] = []
         observer_tasks: list[WholeBodyTask] = []
         observer_collision_active = False
+        observer_avoidance_controllable = True
         observer_tracking_active = False
         executor_name = self._arm_name_for_role("executor")
         executor_state = state.arms[executor_name]
@@ -488,6 +489,11 @@ class CoordinatedTrackingController:
                         collision_result.separation_normal_world
                         * collision_result.desired_speed_mps
                     )
+                elif (
+                    collision_result is not None
+                    and collision_result.desired_speed_mps > 0.0
+                ):
+                    observer_avoidance_controllable = False
                 observer_collision_active = True
             if observer_mode == "tracking":
                 observer_state = state.arms[observer_name]
@@ -521,7 +527,10 @@ class CoordinatedTrackingController:
                 observer_tasks.append(observer_tracking_task)
                 observer_tracking_tasks.append(observer_tracking_task)
                 observer_tracking_active = True
-            elif observer_mode == "visual_servo":
+            elif (
+                observer_mode == "visual_servo"
+                and observer_avoidance_controllable
+            ):
                 (
                     visual_tasks,
                     visual_pixel_error,
@@ -571,6 +580,7 @@ class CoordinatedTrackingController:
             if (
                 observer_mode in ("tracking", "collision_avoidance")
                 and self.config.observer_look_at_executor_tip
+                and observer_avoidance_controllable
             ):
                 look_at_task, look_at_error, look_at_velocity = (
                     self._observer_look_at_task(
@@ -635,8 +645,12 @@ class CoordinatedTrackingController:
         output_arms[executor_name] = executor_result.command.arms[executor_name]
         if observer_name is not None and observer_result is not None:
             output_arms[observer_name] = observer_result.command.arms[observer_name]
-        if critical_distance:
+        if critical_distance and not observer_avoidance_controllable:
+            safety_mode = "critical_avoidance_uncontrollable"
+        elif critical_distance:
             safety_mode = "critical_avoidance"
+        elif observer_collision_active and not observer_avoidance_controllable:
+            safety_mode = "avoidance_uncontrollable"
         elif observer_collision_active:
             safety_mode = "avoidance"
         elif observer_tracking_active:
@@ -688,6 +702,7 @@ class CoordinatedTrackingController:
             ),
             "observer_control_mode": observer_mode,
             "observer_collision_active": observer_collision_active,
+            "observer_avoidance_controllable": observer_avoidance_controllable,
             "observer_tracking_active": observer_tracking_active,
             "observer_look_at_active": observer_look_at_active,
             "observer_visual_servo_active": observer_visual_servo_active,

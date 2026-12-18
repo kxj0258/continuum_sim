@@ -14,6 +14,13 @@ from continuum_sim.control.coordinated_tracking import (
     CoordinatedTrackingController,
     CoordinatedTrackingTarget,
 )
+from continuum_sim.control.confined_operation_phase import (
+    ConfinedOperationPhase,
+    ConfinedOperationStateMachine,
+    DEFAULT_PHASE_ACTIVATIONS,
+    PhaseActivation,
+    PhaseTransition,
+)
 from continuum_sim.control.contact_triggered_admittance import (
     ContactTriggeredAdmittanceConfig,
     ContactTriggeredAdmittanceTracker,
@@ -106,10 +113,13 @@ __all__ = [
     "CoordinatedTrackingConfig",
     "CoordinatedTrackingController",
     "CoordinatedTrackingTarget",
+    "ConfinedOperationPhase",
+    "ConfinedOperationStateMachine",
     "CompatibleBendingRateServo",
     "CompatibleBendingRateServoStep",
     "CompatibleTendonRateIntegrator",
     "CompatibleTendonRateStep",
+    "DEFAULT_PHASE_ACTIVATIONS",
     "DifferentialIKConfig",
     "DynamicAdaptiveImpedanceStrategy",
     "DualArmCommandAdapter",
@@ -120,6 +130,8 @@ __all__ = [
     "MobileBaseState",
     "ObserverCommandReference",
     "ObserverTaskIntent",
+    "PhaseActivation",
+    "PhaseTransition",
     "PriorityLevelConfig",
     "PriorityStackConfig",
     "SafetyTaskIntent",

@@ -421,14 +421,15 @@ def test_observer_critical_avoidance_does_not_change_executor_command() -> None:
     )
     assert avoidance_command.metadata["inter_arm_critical_distance"] is True
     assert avoidance_command.metadata["inter_arm_hard_stop"] is False
+    assert avoidance_command.metadata["observer_avoidance_controllable"] is False
     assert (
         avoidance_command.metadata["inter_arm_safety_mode"]
-        == "critical_avoidance"
+        == "critical_avoidance_uncontrollable"
     )
     assert avoidance_command.metadata["observer_collision_active"] is True
 
 
-def test_visual_servo_runs_in_interarm_avoidance_nullspace() -> None:
+def test_uncontrollable_critical_avoidance_holds_observer() -> None:
     assembly = load_robot_assembly_config(
         "configs/robots/assemblies/dual_spatial_mobile.yaml"
     )
@@ -460,17 +461,15 @@ def test_visual_servo_runs_in_interarm_avoidance_nullspace() -> None:
 
     assert command.metadata["observer_control_mode"] == "visual_servo"
     assert command.metadata["observer_collision_active"] is True
-    assert command.metadata["observer_visual_servo_active"] is True
+    assert command.metadata["observer_avoidance_controllable"] is False
+    assert command.metadata["observer_visual_servo_active"] is False
     assert (
         command.metadata["inter_arm_safety_mode"]
-        == "critical_avoidance"
+        == "critical_avoidance_uncontrollable"
     )
-    assert (
-        command.metadata["observer_solver"]["hierarchical_task_levels"][:2]
-        == (
-            ("executor_observer_collision_avoidance",),
-            ("observer_visual_depth", "observer_visual_centering"),
-        )
+    np.testing.assert_allclose(
+        command.arms["observer"].tendon_rate_mps,
+        0.0,
     )
 
 
